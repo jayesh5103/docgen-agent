@@ -10,6 +10,7 @@ class AgentRequest(BaseModel):
 
     request: str
     include_document_base64: bool = False
+    mode: Literal["auto", "demo", "live"] = "auto"
 
     @field_validator("request")
     @classmethod

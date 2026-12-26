@@ -175,3 +175,30 @@ def test_api7_health_and_tools(api_client: TestClient):
     assert "build_budget" in tool_names
     assert "build_risk_register" in tool_names
     assert "get_mock_data" in tool_names
+
+
+def test_api8_ui_and_demo_mode(tmp_path: Path):
+    """API8 GET / serves the Web UI and POST /agent with mode='demo' builds a valid docx without API keys."""
+    test_settings = Settings(output_dir=str(tmp_path))
+    app.dependency_overrides[get_settings] = lambda: test_settings
+    try:
+        client = TestClient(app)
+        ui_resp = client.get("/")
+        assert ui_resp.status_code == 200
+        assert "docgen-agent" in ui_resp.text
+
+        resp = client.post(
+            "/agent",
+            json={
+                "request": "Create a cloud migration proposal with a 6-week tight timeline and $50,000 cap.",
+                "include_document_base64": True,
+                "mode": "demo",
+            },
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["status"] in ("completed", "completed_with_warnings")
+        assert data["document"]["base64"] is not None
+        assert base64.b64decode(data["document"]["base64"]).startswith(b"PK")
+    finally:
+        app.dependency_overrides.clear()
