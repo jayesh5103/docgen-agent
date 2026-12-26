@@ -69,7 +69,8 @@ class Settings:
             elif provider == "gemini":
                 api_key = env.get("GEMINI_API_KEY")
 
-        output_dir = env.get("OUTPUT_DIR", "output")
+        default_output_dir = "/tmp/docgen-output" if env.get("VERCEL") else "output"
+        output_dir = env.get("OUTPUT_DIR", default_output_dir)
         llm_timeout = float(env.get("LLM_TIMEOUT", "90"))
         llm_http_retries = int(env.get("LLM_HTTP_RETRIES", "4"))
         json_retries = int(env.get("JSON_RETRIES", "2"))

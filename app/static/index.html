@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>docgen-agent — Autonomous Document Agent</title>
+    <style>
+      :root {
+        --bg: #0b0e14;
+        --surface: #131822;
+        --surface-2: #1a2130;
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #eef2f8;
+        --muted: #9aa6bc;
+        --accent: #6ee7b7;
+        --accent-2: #60a5fa;
+        --warn: #fbbf24;
+        --danger: #f87171;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+        background: radial-gradient(circle at top right, rgba(96, 165, 250, 0.12), transparent 40%), var(--bg);
+        color: var(--text);
+        line-height: 1.55;
+      }
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+      header {
+        display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+        gap: 12px; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+      }
+      .brand h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
+      .brand p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+      .pill {
+        display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px;
+        border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+        background: var(--surface-2); border: 1px solid var(--border); color: var(--accent);
+      }
+      .grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 20px; align-items: start; }
+      @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+      .card {
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 14px; padding: 18px;
+      }
+      .card h2 { margin: 0 0 12px; font-size: 1rem; font-weight: 600; }
+      .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+      button.preset {
+        background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+        border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; cursor: pointer;
+      }
+      button.preset:hover { border-color: var(--accent-2); }
+      textarea, input, select {
+        width: 100%; background: #0d1119; color: var(--text); border: 1px solid var(--border);
+        border-radius: 10px; padding: 11px 12px; font: inherit; font-size: 0.92rem;
+      }
+      textarea { min-height: 135px; resize: vertical; }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+      @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+      label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; }
+      .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+      button.primary {
+        background: linear-gradient(135deg, #34d399, #3b82f6); color: #071019;
+        border: none; border-radius: 10px; padding: 10px 18px; font-weight: 700; cursor: pointer;
+      }
+      button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
+      button.secondary {
+        background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+        border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer; text-decoration: none;
+      }
+      .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+      .stat {
+        background: var(--surface-2); border: 1px solid var(--border);
+        border-radius: 10px; padding: 10px;
+      }
+      .stat .k { font-size: 0.72rem; color: var(--muted); }
+      .stat .v { font-size: 1rem; font-weight: 700; margin-top: 2px; }
+      .task-list { display: flex; flex-direction: column; gap: 8px; }
+      .task {
+        background: #0d1119; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      }
+      .task-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+      .badge {
+        font-size: 0.72rem; padding: 2px 8px; border-radius: 999px;
+        background: rgba(110, 231, 183, 0.14); color: var(--accent);
+      }
+      .badge.tool { background: rgba(96, 165, 250, 0.16); color: var(--accent-2); }
+      .muted { color: var(--muted); font-size: 0.84rem; }
+      ul.clean { margin: 6px 0 0; padding-left: 18px; font-size: 0.86rem; color: var(--muted); }
+      .trace {
+        background: #090c12; border: 1px solid var(--border); border-radius: 10px;
+        padding: 10px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.78rem;
+        max-height: 180px; overflow-y: auto; color: #b7c3d8;
+      }
+      .err {
+        background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.35);
+        color: var(--danger); padding: 10px 12px; border-radius: 10px; font-size: 0.88rem; margin-top: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="brand">
+          <h1>docgen-agent</h1>
+          <p>Autonomous FastAPI Document Agent · Plan → Tools → Self-Reflection → .docx</p>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span class="pill" id="health-pill">Checking service...</span>
+          <a class="secondary" href="/docs" target="_blank" rel="noreferrer">OpenAPI Docs ↗</a>
+        </div>
+      </header>
+
+      <div class="grid">
+        <section class="card">
+          <h2>1. Describe Your Document</h2>
+          <div class="presets">
+            <button type="button" class="preset" onclick="loadPreset('standard')">Sample: Chatbot Proposal</button>
+            <button type="button" class="preset" onclick="loadPreset('complex')">Sample: Cloud Migration Conflict</button>
+          </div>
+          <textarea id="prompt" placeholder="Describe the proposal, plan, or report you want generated (min 10 chars)..."></textarea>
+
+          <div class="row">
+            <div>
+              <label for="mode">Execution Mode</label>
+              <select id="mode">
+                <option value="auto">Auto (Live Groq if configured, else Built-in Demo)</option>
+                <option value="demo">Built-in Demo Mode (Instant, No Key Needed)</option>
+                <option value="live">Live LLM Mode (Requires Server or Visitor Key)</option>
+              </select>
+            </div>
+            <div>
+              <label for="apiKey">Optional Groq API Key (BYOK)</label>
+              <input id="apiKey" type="password" placeholder="gsk_... (optional, never stored)" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="runBtn" class="primary" onclick="runAgent()">Generate .docx</button>
+            <span id="statusText" class="muted"></span>
+          </div>
+          <div id="errorBox" class="err" style="display:none;"></div>
+
+          <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
+            <h2>Registered Agent Tools</h2>
+            <div id="toolsList" class="muted">Loading tools...</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>2. Agent Plan, Reflection &amp; Output</h2>
+          <div id="emptyState" class="muted">
+            Run a prompt or sample preset to inspect the task dependency plan, deterministic tool outputs,
+            reflection score, execution trace, and download the generated Word (<code>.docx</code>) document.
+          </div>
+          <div id="resultBox" style="display:none;">
+            <div class="meta-grid">
+              <div class="stat"><div class="k">Status</div><div class="v" id="resStatus">—</div></div>
+              <div class="stat"><div class="k">Reflection</div><div class="v" id="resScore">—</div></div>
+              <div class="stat"><div class="k">Metrics</div><div class="v" id="resMetrics">—</div></div>
+            </div>
+            <p id="resMessage" style="margin:0 0 12px; font-size:0.92rem;"></p>
+            <div style="margin-bottom:14px;">
+              <button id="downloadBtn" class="primary" type="button" onclick="downloadDocx()">Download .docx</button>
+            </div>
+
+            <h2 style="margin-top:14px;">Execution Plan</h2>
+            <div id="taskList" class="task-list"></div>
+
+            <h2 style="margin-top:14px;">Assumptions</h2>
+            <ul id="assumptionsList" class="clean"></ul>
+
+            <h2 style="margin-top:14px;">Execution Trace</h2>
+            <div id="traceBox" class="trace"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      const PRESETS = {
+        standard: "Create a project proposal for building a customer support chatbot for an online retail company. Include scope, timeline, budget estimate and key risks.",
+        complex: "Our board meets soon and wants something on moving our operations to the cloud. We only have about $50,000, but leadership also wants multi-region redundancy, 24/7 support and the whole migration finished in 6 weeks. I'm not sure if this should be a plan, a report or a proposal, you decide. Also cover what each team needs to do and what we should push back on."
+      };
+      let lastDoc = null;
+
+      function loadPreset(name) {
+        document.getElementById("prompt").value = PRESETS[name];
+      }
+
+      async function init() {
+        loadPreset("standard");
+        try {
+          const [hRes, tRes] = await Promise.all([fetch("/health"), fetch("/tools")]);
+          if (hRes.ok) {
+            const h = await hRes.json();
+            document.getElementById("health-pill").textContent =
+              h.live_llm_configured ? `Live: ${h.provider} (${h.model})` : `Ready · Demo + BYOK`;
+          }
+          if (tRes.ok) {
+            const t = await tRes.json();
+            document.getElementById("toolsList").innerHTML = (t.tools || [])
+              .map(x => `<div style="margin-bottom:6px;"><code>${x.name}</code> — ${x.description}</div>`)
+              .join("");
+          }
+        } catch (e) {
+          document.getElementById("health-pill").textContent = "Service reachable";
+        }
+      }
+
+      async function runAgent() {
+        const btn = document.getElementById("runBtn");
+        const errBox = document.getElementById("errorBox");
+        const statusText = document.getElementById("statusText");
+        errBox.style.display = "none";
+        btn.disabled = true;
+        statusText.textContent = "Planning, running tools, reflecting, and building .docx...";
+
+        try {
+          const headers = { "Content-Type": "application/json" };
+          const apiKey = document.getElementById("apiKey").value.trim();
+          if (apiKey) headers["X-Groq-Api-Key"] = apiKey;
+
+          const res = await fetch("/agent", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              request: document.getElementById("prompt").value,
+              include_document_base64: true,
+              mode: document.getElementById("mode").value
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.detail || data.message || `Request failed (${res.status})`);
+          }
+          renderResult(data);
+          statusText.textContent = "Done";
+        } catch (err) {
+          errBox.textContent = err.message || "Execution failed.";
+          errBox.style.display = "block";
+          statusText.textContent = "";
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      function renderResult(data) {
+        document.getElementById("emptyState").style.display = "none";
+        document.getElementById("resultBox").style.display = "block";
+        document.getElementById("resStatus").textContent = data.status;
+        document.getElementById("resScore").textContent = data.reflection?.final_score != null ? `${data.reflection.final_score}/10` : "—";
+        document.getElementById("resMetrics").textContent = `${data.metrics?.llm_calls ?? 0} calls · ${data.metrics?.elapsed_seconds ?? 0}s`;
+        document.getElementById("resMessage").textContent = data.message || "";
+        lastDoc = data.document || null;
+
+        const tasks = data.plan?.tasks || [];
+        document.getElementById("taskList").innerHTML = tasks.map(t => `
+          <div class="task">
+            <div class="task-top">
+              <strong>${t.id}: ${t.title}</strong>
+              <div>
+                ${t.tool ? `<span class="badge tool">${t.tool}</span>` : ""}
+                <span class="badge">${t.status}</span>
+              </div>
+            </div>
+            <div class="muted" style="margin-top:4px;">${t.summary || t.description}</div>
+          </div>
+        `).join("");
+
+        const assumptions = data.plan?.assumptions || [];
+        document.getElementById("assumptionsList").innerHTML = assumptions.length
+          ? assumptions.map(a => `<li>${a}</li>`).join("")
+          : "<li>None</li>";
+
+        document.getElementById("traceBox").textContent = (data.trace || []).join("\n");
+      }
+
+      function downloadDocx() {
+        if (!lastDoc) return;
+        if (lastDoc.base64) {
+          const bin = atob(lastDoc.base64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = lastDoc.filename || "document.docx";
+          a.click();
+          URL.revokeObjectURL(url);
+        } else if (lastDoc.download_url) {
+          window.location.href = lastDoc.download_url;
+        }
+      }
+
+      init();
+    </script>
+  </body>
+</html>
